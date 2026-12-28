@@ -78,7 +78,13 @@ export function buildEnvText(template: string, values: InitValues): InitResult {
   const empty: string[] = [];
   let text = template;
   const set = (key: string, value: string) => {
-    text = replaceEnvValue(text, key, formatEnvValue(value));
+    let formatted: string;
+    try {
+      formatted = formatEnvValue(value);
+    } catch (err) {
+      throw new InitError(`${key}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    text = replaceEnvValue(text, key, formatted);
   };
 
   const apiKey = values.apiKey?.trim();
@@ -209,7 +215,7 @@ export function run(argv: string[], env: NodeJS.ProcessEnv, deps: RunDeps = {}):
     for (const [index, step] of nextSteps(result, values.live === true).entries()) log(`  ${index + 1}. ${step}`);
     return 0;
   } catch (err) {
-    if (err instanceof InitError || (err instanceof Error && /line break/.test(err.message))) {
+    if (err instanceof InitError) {
       error(err.message);
       return 1;
     }
