@@ -143,6 +143,20 @@ describe('run', () => {
     assert.throws(() => readFileSync(join(root, '.env')));
   });
 
+  test('reports a value that cannot be written with the setting named', () => {
+    const root = project();
+    const c = capture();
+    assert.equal(run(['--operator-password', "it's a long pass"], {}, { root, ...c.deps }), 1);
+    assert.match(c.err.join('\n'), /OPERATOR_PASSWORD/);
+    assert.match(c.err.join('\n'), /single quote/);
+    assert.throws(() => readFileSync(join(root, '.env')));
+    const lineBreak = capture();
+    assert.equal(run(['--api-key', 'a\nEVIL=1'], {}, { root, ...lineBreak.deps }), 1);
+    assert.match(lineBreak.err.join('\n'), /SENT_DM_API_KEY/);
+    assert.match(lineBreak.err.join('\n'), /line break/);
+    assert.throws(() => readFileSync(join(root, '.env')));
+  });
+
   test('--help prints the usage', () => {
     const c = capture();
     assert.equal(run(['--help'], {}, { root: mkdtempSync(join(tmpdir(), 'init-')), ...c.deps }), 0);
